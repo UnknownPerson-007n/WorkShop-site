@@ -1,42 +1,37 @@
 import { sql } from "drizzle-orm";
-import {
-  pgEnum,
-  pgTable,
-  text,
-  timestamp,
-  varchar,
-} from "drizzle-orm/pg-core";
+import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { nanoid } from "nanoid";
 
-export const bookingStatusEnum = pgEnum("booking_status", [
-  "pending",
-  "confirmed",
-  "in_progress",
-  "completed",
-  "cancelled",
-]);
-
-export const contacts = pgTable("contacts", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+export const contacts = sqliteTable("contacts", {
+  id: text("id")
+    .primaryKey()
+    .$default(() => nanoid()),
   name: text("name").notNull(),
   email: text("email").notNull(),
-  phone: varchar("phone", { length: 10 }).notNull(),
+  phone: text("phone").notNull(),
   message: text("message").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .$default(() => new Date()),
 });
 
-export const bookings = pgTable("bookings", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+export const bookings = sqliteTable("bookings", {
+  id: text("id")
+    .primaryKey()
+    .$default(() => nanoid()),
   name: text("name").notNull(),
   email: text("email").notNull(),
-  phone: varchar("phone", { length: 10 }).notNull(),
+  phone: text("phone").notNull(),
   carModel: text("car_model").notNull(),
   serviceType: text("service_type").notNull(),
-  bookingDate: timestamp("booking_date").notNull(),
+  bookingDate: integer("booking_date", { mode: "timestamp" }).notNull(),
   notes: text("notes"),
-  status: bookingStatusEnum("status").notNull().default("pending"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  status: text("status").notNull().default("pending"),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .$default(() => new Date()),
 });
 
 export const insertContactSchema = createInsertSchema(contacts).omit({

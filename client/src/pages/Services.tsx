@@ -50,7 +50,7 @@ export default function Services() {
         <SectionHeader
           eyebrow="All services"
           title="Choose a service—book instantly"
-          description="Some services can be preselected in booking. If you’re unsure, pick Mechanical Service and add details in notes."
+          description="Tap any service to see exactly what's included, or book it directly. If you're unsure, pick Mechanical Service and describe the issue in notes."
         />
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -76,7 +76,7 @@ export default function Services() {
               <div className="text-xs font-semibold tracking-wide text-muted-foreground">Not sure what you need?</div>
               <div className="mt-2 text-3xl font-bold">Book a diagnostic slot</div>
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Choose a time slot and describe symptoms—our team will assess and recommend the best plan with transparent pricing.
+                Choose a time slot and describe symptoms—our team will assess and recommend the best plan with a clear, upfront estimate.
               </p>
             </div>
             <div className="lg:col-span-4 lg:flex lg:justify-end">

@@ -3,10 +3,11 @@ import { SiteShell } from "@/components/SiteShell";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { PrimaryButton } from "@/components/PrimaryButton";
-import { CalendarCheck2, Inbox, ArrowLeft, LogOut } from "lucide-react";
+import { CalendarCheck2, Inbox, ArrowLeft, LogOut, LayoutDashboard, PhoneCall } from "lucide-react";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 
 const items = [
+  { href: "/admin", label: "Dashboard", Icon: LayoutDashboard },
   { href: "/admin/bookings", label: "Bookings", Icon: CalendarCheck2 },
   { href: "/admin/contacts", label: "Contacts", Icon: Inbox },
 ];
@@ -78,6 +79,19 @@ export default function AdminLayout({
                 </Link>
               );
             })}
+            <a
+              href="https://wa.me/919642743070"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(
+                "hidden xl:inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-all duration-200 ring-focus",
+                "border-border/70 bg-background/70 text-foreground/80 hover:bg-muted/50 hover:text-foreground hover:-translate-y-0.5",
+              )}
+              data-testid="admin-nav-whatsapp"
+            >
+              <PhoneCall className="h-4 w-4 text-primary" />
+              WhatsApp
+            </a>
             <PrimaryButton
               variant="outline"
               onClick={handleLogout}

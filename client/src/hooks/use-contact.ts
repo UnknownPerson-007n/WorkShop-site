@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type ContactCreateInput } from "@shared/routes";
+import { api, buildUrl } from "@shared/routes";
 import { apiRequest } from "@/lib/queryClient";
 import { z } from "zod";
+import { getAdminToken } from "@/hooks/use-bookings";
 
 function parseWithLogging<T>(
   schema: z.ZodSchema<T>,
@@ -16,16 +17,15 @@ function parseWithLogging<T>(
   return result.data;
 }
 
-function getAdminToken(): string | null {
-  // Get admin password from localStorage if authenticated
-  const token = localStorage.getItem("adminToken");
-  return token ? localStorage.getItem("admin_password") || token : null;
+function adminHeaders(): Record<string, string> {
+  const token = getAdminToken();
+  return token ? { "x-admin-token": token } : {};
 }
 
 export function useCreateContact() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: ContactCreateInput) => {
+    mutationFn: async (input: z.infer<typeof api.contact.create.input>) => {
       const validated = api.contact.create.input.parse(input);
       const res = await apiRequest(
         api.contact.create.method,
@@ -41,7 +41,6 @@ export function useCreateContact() {
         );
       }
 
-      // apiRequest throws for non-ok, but keep defensive:
       if (res.status === 400) {
         const err = parseWithLogging(
           api.contact.create.responses[400],
@@ -55,6 +54,7 @@ export function useCreateContact() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.contact.list.path] });
+      queryClient.invalidateQueries({ queryKey: [api.admin.stats.path] });
     },
   });
 }
@@ -63,15 +63,13 @@ export function useContacts() {
   return useQuery({
     queryKey: [api.contact.list.path],
     queryFn: async () => {
-      const adminToken = getAdminToken();
-      const headers: HeadersInit = {};
-      if (adminToken) {
-        (headers as any)["x-admin-token"] = adminToken;
-      }
       const res = await fetch(api.contact.list.path, {
         credentials: "include",
-        headers,
+        headers: adminHeaders(),
       });
+      if (res.status === 401 || res.status === 403) {
+        throw new Error("Session expired. Please log in again.");
+      }
       if (!res.ok) throw new Error("Failed to fetch contacts");
       const json = await res.json();
       return parseWithLogging(
@@ -79,6 +77,82 @@ export function useContacts() {
         json,
         "contact.list 200",
       );
+    },
+  });
+}
+
+export function useSetContactHandled() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, handled }: { id: string; handled: boolean }) => {
+      const url = buildUrl(api.contact.setHandled.path, { id });
+      const res = await apiRequest(
+        api.contact.setHandled.method,
+        url,
+        { handled },
+        adminHeaders(),
+      );
+
+      if (res.status === 200) {
+        return parseWithLogging(
+          api.contact.setHandled.responses[200],
+          await res.json(),
+          "contact.setHandled 200",
+        );
+      }
+
+      if (res.status === 404) {
+        const err = parseWithLogging(
+          api.contact.setHandled.responses[404],
+          await res.json(),
+          "contact.setHandled 404",
+        );
+        throw new Error(err.message);
+      }
+
+      throw new Error("Failed to update contact");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.contact.list.path] });
+      queryClient.invalidateQueries({ queryKey: [api.admin.stats.path] });
+    },
+  });
+}
+
+export function useDeleteContact() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id }: { id: string }) => {
+      const url = buildUrl(api.contact.delete.path, { id });
+      const res = await apiRequest(
+        api.contact.delete.method,
+        url,
+        undefined,
+        adminHeaders(),
+      );
+
+      if (res.status === 200) {
+        return parseWithLogging(
+          api.contact.delete.responses[200],
+          await res.json(),
+          "contact.delete 200",
+        );
+      }
+
+      if (res.status === 404) {
+        const err = parseWithLogging(
+          api.contact.delete.responses[404],
+          await res.json(),
+          "contact.delete 404",
+        );
+        throw new Error(err.message);
+      }
+
+      throw new Error("Failed to delete contact");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.contact.list.path] });
+      queryClient.invalidateQueries({ queryKey: [api.admin.stats.path] });
     },
   });
 }

@@ -5,6 +5,8 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { services } from "@/components/ServiceCatalog";
 import { ServiceCard } from "@/components/ServiceCard";
+import { FaqSection } from "@/components/FaqSection";
+import { WORKSHOP_EMAIL } from "@/components/ContactInfo";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import {
@@ -16,7 +18,12 @@ import {
   MapPin,
   PhoneCall,
   Mail,
+  Users,
+  MessageSquareHeart,
 } from "lucide-react";
+
+const GOOGLE_REVIEWS_URL =
+  "https://www.google.com/maps/search/?api=1&query=New+Motor+Land+Car+Workshop+Madhapur+Hyderabad";
 
 export default function Home() {
   return (
@@ -164,20 +171,16 @@ export default function Home() {
                 <div className="mt-6 rounded-2xl border border-border/70 bg-gradient-to-br from-primary/10 to-transparent p-5">
                   <div className="flex items-center justify-between gap-4">
                     <div>
-                      <div className="text-sm font-bold">Customer rating</div>
-                      <div
-                        className="mt-1 flex items-center gap-1 text-primary"
-                        aria-label="Rating 5 out of 5"
-                      >
-                        {Array.from({ length: 5 }).map((_, idx) => (
-                          <Star
-                            key={idx}
-                            className="h-4 w-4 fill-primary stroke-primary"
-                          />
-                        ))}
+                      <div className="text-sm font-bold">Trusted locally</div>
+                      <div className="mt-1 flex items-center gap-1 text-primary">
+                        <Users className="h-4 w-4" />
+                        <span className="font-bold">150+</span>
+                        <span className="text-xs text-muted-foreground">
+                          happy customers
+                        </span>
                       </div>
                       <div className="mt-1 text-xs text-muted-foreground">
-                        Based on recent visits
+                        Mon–Sat, 9 AM – 9 PM
                       </div>
                     </div>
                     <Link href="/booking" className="shrink-0">
@@ -203,7 +206,7 @@ export default function Home() {
         <SectionHeader
           eyebrow="Services"
           title="Everything your car needs, under one roof"
-          description="Eight focused services—from core mechanical work to premium body finishes—delivered with workshop discipline and modern care."
+          description="Nine focused services—from core mechanical work to car modifications—delivered with workshop discipline and modern care."
         />
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -246,18 +249,22 @@ export default function Home() {
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {[
             {
+              Icon: BadgeCheck,
               title: "Transparent diagnostics",
               desc: "Clear explanations, honest estimates, and the right fix—no surprises.",
             },
             {
+              Icon: Shield,
               title: "Precision workmanship",
               desc: "Workshop-grade tools, clean processes, consistent results.",
             },
             {
+              Icon: Clock,
               title: "Customer-first timing",
-              desc: "Convenient slots from 9 AM to 8 PM to match your schedule.",
+              desc: "Open Mon–Sat, 9 AM to 9 PM—slots that match your schedule.",
             },
             {
+              Icon: Star,
               title: "Quality finishes",
               desc: "From paint to panel gaps—details are handled with care.",
             },
@@ -267,7 +274,9 @@ export default function Home() {
               className="rounded-2xl border border-border/70 bg-card p-6 shadow-sm shadow-black/5 transition-all duration-300 hover:-translate-y-1 hover:shadow-soft"
               data-testid={`why-${c.title}`}
             >
-              <div className="h-10 w-10 rounded-xl bg-primary/10 ring-1 ring-primary/20" />
+              <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 ring-1 ring-primary/20">
+                <c.Icon className="h-5 w-5 text-primary" />
+              </div>
               <div className="mt-4 text-lg font-bold">{c.title}</div>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 {c.desc}
@@ -333,6 +342,28 @@ export default function Home() {
             </div>
           ))}
         </div>
+
+        <div className="mt-8 flex items-center justify-center">
+          <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer">
+            <PrimaryButton variant="outline" onClick={() => {}} data-testid="home-google-reviews">
+              <MessageSquareHeart className="h-4 w-4" />
+              Read reviews on Google
+            </PrimaryButton>
+          </a>
+        </div>
+      </AnimatedSection>
+
+      {/* FAQ */}
+      <AnimatedSection className="container-shell mt-16 sm:mt-20">
+        <SectionHeader
+          eyebrow="FAQ"
+          title="Questions customers ask us most"
+          description="Everything you need to know before your visit."
+          align="center"
+        />
+        <div className="mx-auto mt-8 max-w-3xl">
+          <FaqSection />
+        </div>
       </AnimatedSection>
 
       {/* CONTACT PREVIEW */}
@@ -356,12 +387,12 @@ export default function Home() {
                 {
                   Icon: Mail,
                   label: "Email",
-                  value: "newmotorland@example.com",
+                  value: WORKSHOP_EMAIL,
                 },
                 {
                   Icon: Clock,
                   label: "Hours",
-                  value: "Mon–Sun 9:00 AM – 9:00 PM",
+                  value: "Mon–Sat 9:00 AM – 9:00 PM (Sun closed)",
                 },
               ].map((i) => (
                 <div

@@ -5,13 +5,18 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { BrandMark, BrandName } from "@/components/Brand";
 import { PrimaryButton } from "@/components/PrimaryButton";
+import {
+  WhatsAppButton,
+  WORKSHOP_PHONE_DISPLAY,
+} from "@/components/ContactInfo";
 
 const nav = [
   { href: "/", label: "Home" },
   { href: "/services", label: "Services" },
+  { href: "/gallery", label: "Gallery" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
-  { href: "/booking", label: "Booking" },
+  { href: "/track", label: "Track Booking" },
 ];
 
 function NavLink({
@@ -83,7 +88,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                   <div className="hidden lg:flex items-center gap-2 rounded-xl border border-border/70 bg-background/60 px-3 py-2">
                     <PhoneCall className="h-4 w-4 text-primary" />
                     <span className="text-sm font-semibold">
-                      +91 96427 43070
+                      {WORKSHOP_PHONE_DISPLAY}
                     </span>
                   </div>
                   <Link href={ctaHref}>
@@ -159,6 +164,8 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
 
         <main>{children}</main>
 
+        <WhatsAppButton />
+
         <footer className="mt-16 border-t border-border/70 bg-background">
           <div className="container-shell py-12">
             <div className="grid gap-10 md:grid-cols-12">
@@ -184,7 +191,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                   </span>
                   <span className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-muted/40 px-3 py-1 text-xs font-semibold text-foreground/80">
                     <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                    Mon–Sun 9:00 AM – 9:00 PM
+                    Mon–Sat 9:00 AM – 9:00 PM • Sunday closed
                   </span>
                 </div>
               </div>
@@ -217,6 +224,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                     "Oil Change",
                     "Battery Check",
                     "Wheel Alignment",
+                    "Car Modification",
                   ].map((s) => (
                     <span
                       key={s}

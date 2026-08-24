@@ -4,6 +4,8 @@ import {
   insertContactSchema,
   updateBookingSchema,
   serviceTypeEnum,
+  bookingLookupSchema,
+  cancelBookingSchema,
 } from "./schema";
 
 export const errorSchemas = {
@@ -40,7 +42,61 @@ const bookingInput = insertBookingSchema.extend({
   notes: z.string().max(2000).optional().nullable(),
 });
 
+const bookingResponse = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  phone: z.string(),
+  carModel: z.string(),
+  serviceType: z.string(),
+  bookingDate: z.union([z.string(), z.date()]),
+  notes: z.string().nullable().optional(),
+  status: z.string(),
+  createdAt: z.union([z.string(), z.date()]),
+});
+
+const contactResponse = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  phone: z.string(),
+  message: z.string(),
+  handled: z.boolean().optional(),
+  createdAt: z.union([z.string(), z.date()]),
+});
+
 export const api = {
+  admin: {
+    login: {
+      method: "POST" as const,
+      path: "/api/admin/login" as const,
+      input: z.object({ password: z.string().min(1) }),
+      responses: {
+        200: z.object({ token: z.string() }),
+        401: errorSchemas.validation,
+        429: errorSchemas.validation,
+      },
+    },
+    stats: {
+      method: "GET" as const,
+      path: "/api/admin/stats" as const,
+      responses: {
+        200: z.object({
+          totals: z.record(z.string(), z.number()),
+          todayBookings: z.number(),
+          upcoming7Days: z.number(),
+          pendingContacts: z.number(),
+          popularServices: z.array(
+            z.object({ serviceType: z.string(), count: z.number() }),
+          ),
+          dailyLast14Days: z.array(
+            z.object({ date: z.string(), count: z.number() }),
+          ),
+          recentBookings: z.array(bookingResponse),
+        }),
+      },
+    },
+  },
   contact: {
     create: {
       method: "POST" as const,
@@ -55,16 +111,24 @@ export const api = {
       method: "GET" as const,
       path: "/api/contact" as const,
       responses: {
-        200: z.array(
-          z.object({
-            id: z.string(),
-            name: z.string(),
-            email: z.string(),
-            phone: z.string(),
-            message: z.string(),
-            createdAt: z.union([z.string(), z.date()]),
-          }),
-        ),
+        200: z.array(contactResponse),
+      },
+    },
+    setHandled: {
+      method: "PATCH" as const,
+      path: "/api/contact/:id/handled" as const,
+      input: z.object({ handled: z.boolean() }),
+      responses: {
+        200: z.object({ ok: z.literal(true) }),
+        404: errorSchemas.notFound,
+      },
+    },
+    delete: {
+      method: "DELETE" as const,
+      path: "/api/contact/:id" as const,
+      responses: {
+        200: z.object({ ok: z.literal(true) }),
+        404: errorSchemas.notFound,
       },
     },
   },
@@ -82,38 +146,36 @@ export const api = {
       method: "GET" as const,
       path: "/api/bookings" as const,
       responses: {
-        200: z.array(
-          z.object({
-            id: z.string(),
-            name: z.string(),
-            email: z.string(),
-            phone: z.string(),
-            carModel: z.string(),
-            serviceType: z.string(),
-            bookingDate: z.union([z.string(), z.date()]),
-            notes: z.string().nullable().optional(),
-            status: z.string(),
-            createdAt: z.union([z.string(), z.date()]),
-          }),
-        ),
+        200: z.array(bookingResponse),
+      },
+    },
+    availability: {
+      method: "GET" as const,
+      path: "/api/bookings/availability" as const,
+      responses: {
+        200: z.object({
+          date: z.string(),
+          slots: z.array(
+            z.object({ time: z.string(), booked: z.number() }),
+          ),
+        }),
+      },
+    },
+    lookup: {
+      method: "POST" as const,
+      path: "/api/bookings/lookup" as const,
+      input: bookingLookupSchema,
+      responses: {
+        200: bookingResponse,
+        403: errorSchemas.validation,
+        404: errorSchemas.notFound,
       },
     },
     get: {
       method: "GET" as const,
       path: "/api/bookings/:id" as const,
       responses: {
-        200: z.object({
-          id: z.string(),
-          name: z.string(),
-          email: z.string(),
-          phone: z.string(),
-          carModel: z.string(),
-          serviceType: z.string(),
-          bookingDate: z.union([z.string(), z.date()]),
-          notes: z.string().nullable().optional(),
-          status: z.string(),
-          createdAt: z.union([z.string(), z.date()]),
-        }),
+        200: bookingResponse,
         404: errorSchemas.notFound,
       },
     },
@@ -130,12 +192,11 @@ export const api = {
     cancel: {
       method: "POST" as const,
       path: "/api/bookings/:id/cancel" as const,
-      input: z.object({
-        reason: z.string().optional(),
-      }),
+      input: cancelBookingSchema,
       responses: {
         200: z.object({ ok: z.literal(true) }),
         400: errorSchemas.validation,
+        403: errorSchemas.validation,
         404: errorSchemas.notFound,
       },
     },
@@ -158,6 +219,11 @@ export function buildUrl(
 export type ContactCreateInput = z.infer<typeof api.contact.create.input>;
 export type BookingCreateInput = z.infer<typeof api.bookings.create.input>;
 export type BookingUpdateInput = z.infer<typeof api.bookings.update.input>;
+export type BookingLookupInput = z.infer<typeof api.bookings.lookup.input>;
+export type BookingCancelInput = z.infer<typeof api.bookings.cancel.input>;
+export type AdminStatsResponse = z.infer<
+  (typeof api.admin.stats.responses)[200]
+>;
 
 export type ValidationError = z.infer<typeof errorSchemas.validation>;
 export type NotFoundError = z.infer<typeof errorSchemas.notFound>;

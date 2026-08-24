@@ -65,12 +65,11 @@ export function ServiceCard({
           <ArrowRight className="h-4 w-4" />
         </PrimaryButton>
         <Link
-          href="/services"
+          href={`/services/${service.slug}`}
           className={cn(
             "w-full sm:w-auto rounded-xl border border-border/70 bg-background/60 px-4 py-3 text-center text-sm font-semibold text-foreground/80",
             "hover:bg-muted/50 hover:text-foreground transition-all duration-200 ring-focus",
           )}
-          onClick={() => {}}
           data-testid={`learn-service-${service.key}`}
         >
           Learn more

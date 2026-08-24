@@ -11,33 +11,28 @@ import {
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
-
-const ADMIN_PASSWORD = "ibnAhmed"; // Change this to your admin password
+import { useAdminAuth } from "@/hooks/use-admin-auth";
 
 export default function AdminLogin() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [, setLocation] = useLocation();
+  const { login } = useAdminAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
-    // Simulate auth delay
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    if (password === ADMIN_PASSWORD) {
-      // Store auth token in localStorage
-      localStorage.setItem("adminToken", "true");
-      localStorage.setItem("admin_password", password); // Store password for API requests
-      setLocation("/admin/bookings");
-    } else {
-      setError("Invalid password");
+    try {
+      await login(password);
+      setLocation("/admin");
+    } catch (err: any) {
+      setError(err?.message ?? "Invalid password");
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   return (
@@ -73,7 +68,7 @@ export default function AdminLogin() {
               />
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full" disabled={loading || !password}>
               {loading ? "Checking..." : "Login"}
             </Button>
           </form>

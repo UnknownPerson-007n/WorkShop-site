@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { MapPin, PhoneCall, Mail, Clock, Send } from "lucide-react";
+import { WORKSHOP_EMAIL } from "@/components/ContactInfo";
 
 const formSchema = api.contact.create.input;
 
@@ -197,12 +198,12 @@ export default function Contact() {
                   {
                     Icon: Mail,
                     label: "Email",
-                    value: "newmotorland@example.com",
+                    value: WORKSHOP_EMAIL,
                   },
                   {
                     Icon: Clock,
                     label: "Working Hours",
-                    value: "Mon–Sun 9:00 AM – 9:00 PM",
+                    value: "Mon–Sat 9:00 AM – 9:00 PM (Sun closed)",
                   },
                 ].map((c) => (
                   <div

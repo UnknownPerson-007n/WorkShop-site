@@ -4,9 +4,9 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { BookingStepper } from "@/components/BookingStepper";
 import { useToast } from "@/hooks/use-toast";
-import { useCreateBooking } from "@/hooks/use-bookings";
+import { useCreateBooking, useAvailability } from "@/hooks/use-bookings";
 import { api } from "@shared/routes";
-import { serviceTypeEnum, type ServiceType } from "@shared/schema";
+import { serviceTypeEnum, WORKSHOP, type ServiceType } from "@shared/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -58,6 +58,12 @@ function isSameDay(a: Date, b: Date) {
   );
 }
 
+function nextOpenDate(from: Date = new Date()) {
+  const d = new Date(from);
+  if (d.getDay() === WORKSHOP.closedWeekday) d.setDate(d.getDate() + 1);
+  return d;
+}
+
 export default function Booking() {
   const { toast } = useToast();
   const create = useCreateBooking();
@@ -72,8 +78,16 @@ export default function Booking() {
     [],
   );
 
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(nextOpenDate());
   const [selectedTime, setSelectedTime] = useState<(typeof timeSlots)[number]>("10:00");
+
+  const availability = useAvailability(selectedDate);
+
+  const bookedBySlot = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const s of availability.data?.slots ?? []) map.set(s.time, s.booked);
+    return map;
+  }, [availability.data]);
 
   const presetService = parseQueryService();
   const presetServiceValid = presetService ? serviceTypeEnum.safeParse(presetService).success : false;
@@ -137,7 +151,7 @@ export default function Booking() {
         bookingDate: toDateAtTime(new Date(), "10:00"),
         notes: "",
       });
-      setSelectedDate(new Date());
+      setSelectedDate(nextOpenDate());
       setSelectedTime("10:00");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e: any) {
@@ -300,23 +314,34 @@ export default function Booking() {
                           <div className="mt-2 grid grid-cols-3 gap-2">
                             {timeSlots.map((t) => {
                               const active = selectedTime === t;
+                              const bookedCount = bookedBySlot.get(t) ?? 0;
+                              const full = bookedCount >= WORKSHOP.slotCapacity;
                               return (
                                 <button
                                   key={t}
                                   type="button"
                                   onClick={() => setSelectedTime(t)}
+                                  disabled={full}
                                   className={[
                                     "rounded-xl border px-3 py-2 text-sm font-semibold transition-all duration-200 ring-focus",
-                                    active
-                                      ? "border-primary/30 bg-primary/10 text-foreground shadow-sm shadow-primary/10"
-                                      : "border-border/70 bg-background/70 text-foreground/80 hover:bg-muted/50 hover:text-foreground hover:-translate-y-0.5",
+                                    full
+                                      ? "cursor-not-allowed border-border/50 bg-muted/30 text-muted-foreground/50 line-through"
+                                      : active
+                                        ? "border-primary/30 bg-primary/10 text-foreground shadow-sm shadow-primary/10"
+                                        : "border-border/70 bg-background/70 text-foreground/80 hover:bg-muted/50 hover:text-foreground hover:-translate-y-0.5",
                                   ].join(" ")}
                                   data-testid={`time-${t}`}
                                 >
                                   {t}
+                                  {full ? (
+                                    <span className="block text-[10px] font-medium normal-case">Full</span>
+                                  ) : null}
                                 </button>
                               );
                             })}
+                          </div>
+                          <div className="mt-2 text-xs text-muted-foreground">
+                            Open Mon–Sat, 9 AM – 9 PM. Slots marked “Full” are already booked.
                           </div>
                         </div>
                       </div>
@@ -331,8 +356,11 @@ export default function Booking() {
                             mode="single"
                             selected={selectedDate}
                             onSelect={(d) => setSelectedDate(d ?? selectedDate)}
-                            disabled={(d) => d < minDate}
+                            disabled={(d) => d < minDate || d.getDay() === WORKSHOP.closedWeekday}
                           />
+                        </div>
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          Sundays are marked closed—pick Monday–Saturday.
                         </div>
                         <div className="mt-2 text-xs text-muted-foreground" data-testid="booking-datetime-preview">
                           Selected:{" "}
@@ -471,7 +499,7 @@ export default function Booking() {
                   {[
                     { title: "Clear recommendations", desc: "We explain the issue and options before major work." },
                     { title: "Quality verification", desc: "Diagnostics and road-testing when needed." },
-                    { title: "Time-slot based", desc: "Convenient scheduling from 9 AM to 8 PM." },
+                    { title: "Time-slot based", desc: "Convenient scheduling Mon–Sat, 9 AM to 9 PM." },
                   ].map((b) => (
                     <div key={b.title} className="rounded-2xl border border-border/70 bg-background/70 p-4">
                       <div className="flex items-start gap-3">

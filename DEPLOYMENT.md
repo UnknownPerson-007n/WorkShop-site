@@ -12,20 +12,44 @@ Your workshop site has three parts:
 - **Backend (Express + Node.js)** - API server
 - **Admin Panel (Protected)** - Admin dashboard (requires login via `/admin/login`)
 
+The app uses **SQLite** (`better-sqlite3`) as its database — a single local file
+(`sqlite.db`). There is **no external database service required**.
+
 ---
 
 ## Part 1: Admin Authentication
 
-### Default Admin Password
-
-- **Password:** `admin123` (defined in `client/src/pages/admin/AdminLogin.tsx`)
-- **Change it:** Replace `admin123` in `AdminLogin.tsx` with a secure password
-
 ### How Admin Works
+
+- The admin password is set **server-side** via the `ADMIN_PASSWORD` environment
+  variable (read in `server/admin-auth.ts`). It is never stored in client code.
+- Login requests are verified on the server using a timing-safe comparison.
+- Successful logins receive an HMAC-based session token (`x-admin-token` header)
+  that grants access to protected admin API routes.
+- The client stores the token and attaches it to admin API requests
+  (see `client/src/hooks/use-admin-auth.ts`).
+
+### Setting the Password
+
+Generate a strong random password:
+
+```bash
+openssl rand -hex 16
+```
+
+Add it to your `.env` file:
+
+```
+ADMIN_PASSWORD=your-generated-hex-string
+```
+
+> The server refuses to start if `ADMIN_PASSWORD` is not set.
+
+### Access Flow
 
 1. Visit `/admin/login`
 2. Enter the admin password
-3. Access `/admin/bookings` and `/admin/contacts`
+3. Access `/admin` dashboard, bookings, and contacts
 4. Logout from the admin panel
 
 **Note:** Admin links are hidden from public pages (footer).
@@ -34,36 +58,30 @@ Your workshop site has three parts:
 
 ## Part 2: Build for Production
 
-### Step 1: Build the Frontend
-
-```bash
-npm run build
-```
-
-This creates a `dist/` folder with optimized frontend files.
-
-### Step 2: Build the Backend & Frontend Bundle
-
 ```bash
 npm run build
 ```
 
 This command:
 
-- Builds the client (React app)
-- Bundles everything into `dist/index.cjs`
+- Builds the client (React + Vite) into `dist/public/`
+- Bundles the Express server into `dist/index.cjs`
+
+Run it once before deploying. The production start command only needs Node.js —
+no build step on the server if you commit/deploy the `dist/` output.
 
 ---
 
 ## Part 3: Deploy to Production
 
-### Option A: Deploy to a VPS (Recommended for Control)
+### Option A: Deploy to a VPS (Recommended)
+
+A VPS is the best fit for this app because SQLite needs a **persistent disk**.
 
 #### Prerequisites:
 
-- Linux server (Ubuntu 22.04+) or Windows Server
+- Linux server (Ubuntu 22.04+)
 - Node.js 18+ installed
-- PostgreSQL database running
 - Domain name + SSL certificate (via Let's Encrypt)
 
 #### Steps:
@@ -78,7 +96,7 @@ ssh user@your-server-ip
 
 ```bash
 git clone <your-repo-url>
-cd WorkShopSite
+cd WorkShop-site
 ```
 
 3. **Install dependencies:**
@@ -90,7 +108,6 @@ npm install
 4. **Set environment variables:**
 
 ```bash
-# Create .env file
 nano .env
 ```
 
@@ -98,8 +115,11 @@ Add these:
 
 ```
 NODE_ENV=production
-DATABASE_URL=postgresql://user:password@localhost:5432/myappdb
 PORT=3000
+ADMIN_PASSWORD=your-strong-random-password
+SMTP_USER=yourgmailaddress@gmail.com
+SMTP_PASS=your-16-char-gmail-app-password
+ADMIN_EMAIL=newmotorland01@gmail.com
 ```
 
 5. **Build the project:**
@@ -116,116 +136,126 @@ npm start
 
 Your site will be available at `http://your-server-ip:3000`
 
----
-
-### Option B: Deploy to Render or Railway
-
-#### Using Render.com (Recommended):
-
-1. **Create a Render account** at https://render.com
-2. **Create a new Web Service:**
-   - Connect your GitHub repo
-   - Set build command: `npm run build`
-   - Set start command: `npm start`
-   - Add environment variables:
-     ```
-     NODE_ENV=production
-     DATABASE_URL=<your-postgres-url>
-     ```
-3. **Deploy database:**
-   - Use Render's PostgreSQL service or Supabase
-   - Add your database URL to environment variables
-4. **Deploy!** Render will auto-build and deploy every time you push
-
----
-
-### Option C: Deploy to Vercel (Frontend Only) + Separate Backend
-
-If you want frontend and backend on different services:
-
-#### Frontend (Vercel):
+7. **Keep it running with PM2:**
 
 ```bash
-npm install -g vercel
-vercel deploy
+npm install -g pm2
+pm2 start "npm start" --name "workshop-site"
+pm2 save && pm2 startup
 ```
 
-- Vercel auto-detects Vite + builds frontend
-- Then configure API endpoint to point to your backend
-
-#### Backend (Railway, Heroku, or VPS):
-
-- Deploy the Express server separately
-- Update frontend API calls to point to backend URL
+> **Note:** `sqlite.db` is created automatically in the project root on first
+> run. Back it up regularly (see Part 4).
 
 ---
 
-## Part 4: Database Setup for Production
+### Option B: Render / Railway / Fly.io
 
-### Using Supabase (Easiest):
+These platforms work, but their default filesystems are **ephemeral** — any
+bookings stored in `sqlite.db` would be **wiped on every deploy/restart**.
 
-1. Go to https://supabase.com
-2. Create a new project
-3. Copy your PostgreSQL connection string
-4. Add to environment:
-   ```
-   DATABASE_URL=postgresql://user:password@db.example.supabase.co:5432/postgres
-   ```
-5. Run migrations:
-   ```
-   npm run db:push
-   ```
+To use SQLite safely you must attach persistent storage:
 
-### Using Self-Hosted PostgreSQL:
+- **Fly.io:** attach a volume and mount it at your app directory (recommended)
+- **Railway:** add a Volume service and point the working directory at it
+- **Render:** paid plans support persistent disks; mount one at `/data` and run
+  the app from there
 
-1. **On your server:**
+Setup (Render example):
+
+1. Create a new Web Service from your GitHub repo
+2. Build command: `npm run build`
+3. Start command: `npm start`
+4. Add environment variables:
+   ```
+   NODE_ENV=production
+   ADMIN_PASSWORD=<strong-password>
+   SMTP_USER=<gmail-address>
+   SMTP_PASS=<gmail-app-password>
+   ADMIN_EMAIL=<inbox-for-notifications>
+   ```
+5. Attach a persistent disk and set the app's working directory to it so
+   `sqlite.db` survives restarts
+
+If persistent storage is not an option, switch to a hosted Postgres
+(Supabase/Neon) by replacing the Drizzle driver in `server/db.ts`.
+
+---
+
+## Part 4: Database (SQLite)
+
+The database is a single file, `sqlite.db`, created automatically next to the
+server entry point on first run (see `server/db.ts`). Schema changes can be
+synced during development with:
 
 ```bash
-sudo apt update
-sudo apt install postgresql postgresql-contrib
-sudo -u postgres createdb myappdb
-sudo -u postgres psql -c "CREATE USER admin WITH PASSWORD 'secure_password';"
-sudo -u postgres psql -c "ALTER DATABASE myappdb OWNER TO admin;"
+npm run db:push
 ```
 
-2. **Add to environment:**
+### Backups
 
+Because everything lives in one file, backups are simple:
+
+```bash
+# Manual backup
+cp sqlite.db backup/sqlite-$(date +%F).db
+
+# Nightly cron backup (VPS)
+crontab -e
+# Add:
+0 2 * * * cd /path/to/WorkShop-site && cp sqlite.db backup/sqlite-$(date +\%F).db
 ```
-DATABASE_URL=postgresql://admin:secure_password@localhost:5432/myappdb
+
+### Inspecting Data
+
+```bash
+sqlite3 sqlite.db
+.tables
+SELECT * FROM bookings;
+SELECT * FROM contacts;
+.quit
 ```
+
+> Do **not** commit `sqlite.db` to git — it contains customer data and is
+> already listed in `.gitignore`.
 
 ---
 
-## Part 5: SSL/HTTPS Setup
+## Part 5: SSL/HTTPS Setup (VPS)
 
 ### Using Let's Encrypt (Free):
 
 ```bash
 sudo apt install certbot python3-certbot-nginx
-sudo certbot certonly --standalone -d yourdomain.com
+sudo certbot --nginx -d yourdomain.com
 ```
 
-Then configure Nginx to use the certificate.
+Certbot updates your Nginx config automatically when used with the `--nginx`
+plugin.
 
 ---
 
 ## Part 6: Email Setup for Production
 
-### Update Gmail App Password:
+Booking/contact confirmation emails are sent through Gmail SMTP via Nodemailer
+(see `server/mail.ts`). All credentials come from environment variables —
+nothing is hardcoded:
 
-1. If using Gmail for booking confirmation emails, ensure you've set up `TWILIO_AUTH_TOKEN` in `server/mail.ts`
-2. **Current setup:** Uses Gmail SMTP with App Password
-3. The app password is hardcoded in `server/mail.ts` - **Change this in production!**
+| Variable     | Purpose                                    |
+| ------------ | ------------------------------------------ |
+| `SMTP_USER`  | Gmail address that sends the emails        |
+| `SMTP_PASS`  | Gmail App Password (16 characters)         |
+| `ADMIN_EMAIL`| Inbox that receives admin notifications    |
 
-Better approach:
+### Getting a Gmail App Password:
 
-```bash
-# In .env
-GMAIL_USER=newmotorland01@gmail.com
-GMAIL_APP_PASSWORD=your-16-char-app-password
-```
+1. Enable 2-Step Verification on the Google account
+2. Go to https://myaccount.google.com/apppasswords
+3. Generate an App Password for "Mail"
+4. Put it in `.env` as `SMTP_PASS`
 
-Then update `server/mail.ts` to read from env vars.
+If `SMTP_USER`/`SMTP_PASS` are missing, the server logs a warning and disables
+outgoing email instead of crashing — bookings still work.
 
 ---
 
@@ -234,50 +264,46 @@ Then update `server/mail.ts` to read from env vars.
 ### Check Logs:
 
 ```bash
-# On server
-npm run dev  # development
-npm start    # production
+pm2 logs workshop-site   # production (PM2)
+npm run dev              # development
 ```
 
-### Monitor Database:
+### Update & Redeploy:
 
 ```bash
-# Connect to database
-psql postgresql://user:pass@host/dbname
-
-# Check bookings
-SELECT * FROM bookings;
-SELECT * FROM contacts;
-```
-
-### Restart Service (if using PM2):
-
-```bash
-pm2 start "npm start" --name "workshop-site"
-pm2 logs workshop-site
+cd /path/to/WorkShop-site
+git pull
+npm install
+npm run build
+pm2 restart workshop-site
 ```
 
 ---
 
 ## Troubleshooting
 
-### "Database connection failed"
+### "Server won't start: ADMIN_PASSWORD is not set"
 
-- Check `DATABASE_URL` env variable
-- Ensure PostgreSQL is running
-- Run `npm run db:push` to sync schema
+- Add `ADMIN_PASSWORD` to your `.env` file
+- Restart the server after changing `.env`
 
 ### "Admin login not working"
 
-- Check password in `AdminLogin.tsx`
-- Clear browser localStorage
-- Check browser console for errors
+- Confirm `ADMIN_PASSWORD` matches what you're typing
+- Clear browser localStorage and retry
+- Check server logs for auth errors
 
 ### "Emails not sending"
 
-- Verify Gmail App Password in `server/mail.ts`
+- Verify `SMTP_USER` and `SMTP_PASS` are set in `.env`
 - Check Gmail 2-Step Verification is enabled
+- Regenerate the App Password if it was revoked
 - Review server logs for SMTP errors
+
+### "Bookings disappeared after deploy" (cloud hosts)
+
+- Your host has an ephemeral filesystem and `sqlite.db` was wiped
+- Attach persistent storage (see Option B) or move to a VPS
 
 ---
 
@@ -289,17 +315,19 @@ pm2 logs workshop-site
 | **Build**       | `npm run build`      | Local → `dist/` |
 | **Production**  | `npm start`          | Server/Cloud    |
 | **Admin Login** | Visit `/admin/login` | Browser         |
-| **Database**    | `npm run db:push`    | Database        |
+| **Schema sync** | `npm run db:push`    | Dev database    |
 
 ---
 
-## Next Steps
+## Required Environment Variables
 
-1. ✅ Add authentication to admin (Done)
-2. ⏳ Update admin password to something secure
-3. ⏳ Choose hosting (VPS, Render, Railway, etc.)
-4. ⏳ Set up PostgreSQL database
-5. ⏳ Configure domain & SSL
-6. ⏳ Deploy!
+| Variable         | Required | Description                          |
+| ---------------- | -------- | ------------------------------------ |
+| `NODE_ENV`       | Yes      | `production` in live environments    |
+| `PORT`           | No       | Defaults per config (e.g. `3000`)    |
+| `ADMIN_PASSWORD` | Yes      | Admin panel password (server refuses to start without it) |
+| `SMTP_USER`      | No       | Gmail sender address                 |
+| `SMTP_PASS`      | No       | Gmail App Password                   |
+| `ADMIN_EMAIL`    | No       | Notification inbox (falls back to `SMTP_USER`) |
 
 Good luck! 🚀

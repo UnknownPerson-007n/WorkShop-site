@@ -1,12 +1,35 @@
 import nodemailer from "nodemailer";
 
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: "newmotorland01@gmail.com",
-    pass: "mkiz qzvg yjsd ipyh",
-  },
-});
+const SMTP_USER = process.env.SMTP_USER ?? "";
+const SMTP_PASS = process.env.SMTP_PASS ?? "";
+const ADMIN_EMAIL =
+  process.env.ADMIN_EMAIL || SMTP_USER || "newmotorland01@gmail.com";
+const FROM = `"New Motor Land" <${SMTP_USER || ADMIN_EMAIL}>`;
+
+let cachedTransporter: nodemailer.Transporter | null = null;
+let credentialsWarned = false;
+
+function getTransporter(): nodemailer.Transporter | null {
+  if (!SMTP_USER || !SMTP_PASS) {
+    if (!credentialsWarned) {
+      credentialsWarned = true;
+      console.warn(
+        "[mail] SMTP_USER/SMTP_PASS not set - outgoing emails are disabled.",
+      );
+    }
+    return null;
+  }
+  if (!cachedTransporter) {
+    cachedTransporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: SMTP_USER,
+        pass: SMTP_PASS,
+      },
+    });
+  }
+  return cachedTransporter;
+}
 
 export async function sendBookingConfirmation(
   email: string,
@@ -46,8 +69,11 @@ export async function sendBookingConfirmation(
   `;
 
   try {
-    await transporter.sendMail({
-      from: "newmotorland01@gmail.com",
+    const tx = getTransporter();
+    if (!tx) return;
+
+    await tx.sendMail({
+      from: FROM,
       to: email,
       subject: "Booking Confirmation - New Motor Land",
       html,
@@ -84,8 +110,11 @@ export async function sendContactConfirmation(
   `;
 
   try {
-    await transporter.sendMail({
-      from: "newmotorland01@gmail.com",
+    const tx = getTransporter();
+    if (!tx) return;
+
+    await tx.sendMail({
+      from: FROM,
       to: email,
       subject: "We Received Your Message - New Motor Land",
       html,
@@ -142,9 +171,12 @@ export async function sendBookingNotificationToAdmin(bookingData: {
   `;
 
   try {
-    await transporter.sendMail({
-      from: "newmotorland01@gmail.com",
-      to: "newmotorland01@gmail.com",
+    const tx = getTransporter();
+    if (!tx) return;
+
+    await tx.sendMail({
+      from: FROM,
+      to: ADMIN_EMAIL,
       subject: `New Booking - ${bookingData.name} (${bookingData.serviceType})`,
       html,
     });
@@ -182,9 +214,12 @@ export async function sendContactNotificationToAdmin(contactData: {
   `;
 
   try {
-    await transporter.sendMail({
-      from: "newmotorland01@gmail.com",
-      to: "newmotorland01@gmail.com",
+    const tx = getTransporter();
+    if (!tx) return;
+
+    await tx.sendMail({
+      from: FROM,
+      to: ADMIN_EMAIL,
       subject: `New Contact Message from ${contactData.name}`,
       html,
     });
@@ -241,8 +276,11 @@ export async function sendBookingReminder(
   `;
 
   try {
-    await transporter.sendMail({
-      from: "newmotorland01@gmail.com",
+    const tx = getTransporter();
+    if (!tx) return;
+
+    await tx.sendMail({
+      from: FROM,
       to: email,
       subject: `Reminder: Your Booking on ${dateStr} - New Motor Land`,
       html,
@@ -296,8 +334,11 @@ export async function sendBookingCancellationConfirmation(
   `;
 
   try {
-    await transporter.sendMail({
-      from: "newmotorland01@gmail.com",
+    const tx = getTransporter();
+    if (!tx) return;
+
+    await tx.sendMail({
+      from: FROM,
       to: email,
       subject: "Booking Cancellation Confirmed - New Motor Land",
       html,
@@ -348,9 +389,12 @@ export async function sendBookingCancellationNotificationToAdmin(cancellationDat
   `;
 
   try {
-    await transporter.sendMail({
-      from: "newmotorland01@gmail.com",
-      to: "newmotorland01@gmail.com",
+    const tx = getTransporter();
+    if (!tx) return;
+
+    await tx.sendMail({
+      from: FROM,
+      to: ADMIN_EMAIL,
       subject: `Booking Cancelled - ${cancellationData.name} (${cancellationData.serviceType})`,
       html,
     });

@@ -4,7 +4,7 @@ import { AnimatedSection } from "@/components/AnimatedSection";
 import { SectionHeader } from "@/components/SectionHeader";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { Link } from "wouter";
-import { ArrowRight, BadgeCheck, Shield, Timer, Wrench } from "lucide-react";
+import { ArrowRight, BadgeCheck, Shield, Timer, Wrench, Users, ListChecks, CalendarDays, MessageSquareText, Sparkles } from "lucide-react";
 
 export default function About() {
   return (
@@ -72,10 +72,10 @@ export default function About() {
 
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 {[
-                  { value: "1,200+", label: "Happy Customers" },
-                  { value: "3,500+", label: "Cars Serviced" },
-                  { value: "8+", label: "Years Experience" },
-                  { value: "12+", label: "Expert Technicians" },
+                  { value: "150+", label: "Happy Customers" },
+                  { value: "9+", label: "Expert Services" },
+                  { value: "6", label: "Days a Week" },
+                  { value: "100%", label: "Genuine Parts" },
                 ].map((s) => (
                   <div
                     key={s.label}
@@ -129,21 +129,24 @@ export default function About() {
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {[
             {
+              Icon: MessageSquareText,
               title: "Clear communication",
               desc: "We explain the issue and options before any major work begins.",
             },
-            { title: "Clean workmanship", desc: "Careful handling, tidy processes, and attention to detail." },
-            { title: "Quality checks", desc: "Road testing and verification to ensure the fix is real." },
-            { title: "Premium finish", desc: "From paint to panel fit—details are refined." },
-            { title: "Convenient scheduling", desc: "Time-slot booking from 9 AM to 8 PM." },
-            { title: "Trusted recommendations", desc: "Honest advice focused on safety and longevity." },
+            { Icon: Sparkles, title: "Clean workmanship", desc: "Careful handling, tidy processes, and attention to detail." },
+            { Icon: ListChecks, title: "Quality checks", desc: "Road testing and verification to ensure the fix is real." },
+            { Icon: BadgeCheck, title: "Premium finish", desc: "From paint to panel fit—details are refined." },
+            { Icon: CalendarDays, title: "Convenient scheduling", desc: "Time-slot booking Monday–Saturday, 9 AM to 9 PM." },
+            { Icon: Users, title: "Trusted recommendations", desc: "Honest advice focused on safety and longevity." },
           ].map((x) => (
             <div
               key={x.title}
               className="rounded-2xl border border-border/70 bg-card p-6 shadow-sm shadow-black/5 transition-all duration-300 hover:-translate-y-1 hover:shadow-soft"
               data-testid={`about-highlight-${x.title}`}
             >
-              <div className="h-10 w-10 rounded-xl bg-primary/10 ring-1 ring-primary/20" />
+              <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 ring-1 ring-primary/20">
+                <x.Icon className="h-5 w-5 text-primary" />
+              </div>
               <div className="mt-4 text-lg font-bold">{x.title}</div>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{x.desc}</p>
             </div>
